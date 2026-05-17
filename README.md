@@ -21,10 +21,6 @@ Then it:
 3. generates Mermaid `.mmd` output per requested diagram type
 4. returns or stores the result
 
-Important distinction:
-- not every UML type is native in Mermaid
-- this project still accepts all 14 UML names
-- some diagrams are rendered as Mermaid approximations rather than strict UML syntax
 
 ## Supported Diagram Types
 
@@ -89,19 +85,6 @@ It is responsible for:
 - dispatching to diagram generators
 - returning a unified result
 
-It is intentionally thin because:
-- API code should not know Groq details
-- Mermaid generators should not know HTTP or DB concerns
-- validation should stay separate from routing and persistence
-
-### Why this split is cleaner
-
-- `api/` handles HTTP only
-- `llm/` handles Groq calls and prompt templates
-- `validation/` handles JSON extraction and canonical validation
-- `generators/` handles Mermaid generation
-- `persistence/` handles SQLite storage
-- `application/` coordinates the workflow
 
 ## Setup
 
@@ -202,43 +185,3 @@ Example response shape:
 Each generated diagram currently includes a `render_style`:
 - `native`: Mermaid has a direct matching syntax family
 - `approximated`: Mermaid output is a pragmatic representation, not strict UML-native syntax
-
-## Current Limitations
-
-- several of the 14 UML types are implemented as approximations
-- semantic validation is still shallow for many diagram families
-- Mermaid syntax is generated, but external Mermaid CLI validation is not yet wired in
-- authentication is not implemented
-- SQLite is fine for local/dev use but not ideal for larger production workloads
-
-## What “Tightening” Means
-
-Right now, many of the newly added diagrams use fallback/shared data if the LLM does not provide rich section-specific data.
-
-Tightening means:
-- improving the system prompt so requested sections are more explicit
-- strengthening validation per diagram family
-- making each generator rely more on its own section data
-- reducing fallback behavior and vague approximations
-
-Examples:
-- `deployment` should rely on `nodes`, `artifacts`, and `connections`
-- `composite_structure` should rely on `container`, `parts`, `ports`, and `connectors`
-- `timing` should rely on `lifelines` and `time_events`
-
-## Suggested Next Improvements
-
-- add per-diagram semantic validators
-- add Mermaid CLI validation with `mmdc`
-- improve rich section extraction for the 10 approximated diagram families
-- add tests for diagram normalization and generation
-- add a root route or small HTML viewer
-
-## GitHub Notes
-
-Before pushing:
-- set `GROQ_API_KEY` via environment, not in code
-- do not commit `uml_app.db`
-- do not commit generated Mermaid artifacts unless they are intentional examples
-
-This repo already ignores local DB, caches, and generated outputs via `.gitignore`.
